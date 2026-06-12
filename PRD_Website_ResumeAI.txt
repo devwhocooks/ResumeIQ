@@ -1,0 +1,264 @@
+ResumeAI
+AI-Powered Resume Intelligence Platform
+Product Requirements Document — Full Website
+v1.0
+VersionMay 2026
+DateMVP
+PhaseConfidential
+Status
+
+1. Executive Summary
+ResumeAI is a dual-interface web platform that bridges the gap between job seekers and recruiters using AI-driven resume intelligence. The platform consists of two completely separate, purpose-built interfaces: the Candidate Portal and the Recruiter Dashboard.
+Candidates upload their resumes and receive brutally honest, AI-generated feedback scored against current market expectations and actual job descriptions. Recruiters query the entire resume database using natural language keyword filters and receive ranked candidate flashcards — without touching a single raw resume file.
+All resume files are stored in Google Drive. AI processing and analysis is powered by the Google Opal agentic workflow. The backend is Python (FastAPI), the database is PostgreSQL, and the frontend is a modern React SPA with two distinct authenticated routes.
+
+??  Core Value Proposition
+Candidates get real feedback they can act on. Recruiters get pre-ranked candidates matching their exact criteria. No middlemen, no manual screening noise.
+2. Product Overview
+2.1  Platform Architecture at a Glance
+ResumeAI is a single-domain application exposed through two authenticated surfaces:
+• Candidate Portal  (/candidate)  — public-facing, accessible to anyone who wants to upload a resume and receive analysis
+• Recruiter Dashboard  (/recruiter)  — access-controlled, accessible only to verified HR personnel and recruiters
+Both interfaces share the same backend API and PostgreSQL database but render entirely different UIs, functionality, and data scopes.
+
+LayerCandidate PortalRecruiter DashboardFrontendReact SPA, warm blue/white themeReact SPA, deep indigo/dark themeAuthEmail OTP or Google OAuthInvite-only credentials or SSOStorageUploads to Google Drive folderRead-only access via Drive APIAI EngineOpal: resume vs. JD analysisOpal: multi-resume keyword searchDBStores candidate metadata + scoresStores recruiter queries + results cache
+3. User Stories & Acceptance Criteria
+3.1  Candidate Stories
+US-C01: Resume Upload
+Story
+As a job seeker, I want to upload my resume (PDF or DOCX) so that it gets stored and analysed against current job openings.Acceptance Criteria:
+• System accepts .pdf and .docx files up to 10 MB
+• File is uploaded to a designated Google Drive folder within 5 seconds of submission
+• Candidate receives a unique submission ID immediately after upload
+• If file type is unsupported or size exceeds limit, a clear error message is shown
+• Duplicate detection: if the same email submits within 24 hours, a re-analysis prompt is shown
+US-C02: AI Score Flashcard
+Story
+As a job seeker, I want to see an honest percentage score of my chances of being shortlisted, presented as a colour-coded flashcard.Acceptance Criteria:
+• GREEN flashcard displayed when score is ? 75% — accompanied by a congratulatory headline
+• ORANGE flashcard displayed when score is 50–74% — with specific improvement suggestions
+• RED flashcard displayed when score is < 50% — with frank, actionable critique
+• Score is calculated by Opal agent comparing resume against JD keywords and market signals
+• Score is accompanied by a confidence band (e.g., 72% ± 5%)
+US-C03: Detailed Feedback Points
+Story
+As a job seeker, I want a breakdown of what is strong and what is weak in my resume so I know exactly what to improve.Acceptance Criteria:
+• At minimum 3 GREEN (strength) points and 3 RED (weakness) points are generated
+• Each point is specific — not generic boilerplate (e.g., 'You mention React but no version or project context')
+• Keywords extracted from JD that appear in the resume are highlighted
+• Keywords extracted from JD that are missing from the resume are listed explicitly
+• Market relevance signal is shown (e.g., 'AWS is mentioned in 78% of similar JDs this month')
+US-C04: Re-Analysis
+Story
+As a job seeker, I want to re-upload an improved resume and get a fresh analysis.Acceptance Criteria:
+• Candidate can submit a new version linked to the same email/profile
+• Previous analysis is archived and still accessible
+• Delta view shows score change between versions
+3.2  Recruiter Stories
+US-R01: Keyword Filter Search
+Story
+As a recruiter, I want to type in keywords (skills, tools, technologies) and run a search across all uploaded resumes so that I get a ranked list of matching candidates.Acceptance Criteria:
+• Recruiter can enter multiple keywords as comma-separated tags
+• Optional filters: years of experience (range slider), education level, location
+• 'Bonus keywords' field for nice-to-have skills that boost ranking but do not filter
+• On Run Search, Opal agent scans all resumes in Google Drive folder
+• Results return within 30 seconds for up to 500 resumes
+US-R02: Candidate Flashcards
+Story
+As a recruiter, I want to see ranked candidate flashcards showing match percentage and fit tier so I can quickly decide who to engage.Acceptance Criteria:
+• Best Fit: ? 85% match — dark green badge
+• Good Fit: 65–84% match — blue badge
+• Mid Fit: 45–64% match — amber badge
+• Below Threshold: < 45% — not shown by default, available via 'Show all' toggle
+• Each card shows: candidate name, email (masked), match %, fit tier badge, top 3 matching keywords, and distinction callout (e.g., 'Built AWS Lambda project' vs 'Listed AWS in skills only')
+US-R03: Keyword Context Distinction
+Story
+As a recruiter, I want to know whether a candidate has actually used a skill in a real project versus just listed it in their skills section.Acceptance Criteria:
+• Opal agent classifies each keyword match as: Project Experience, Work Experience, Certifications, Skills Listed Only
+• Each flashcard shows the classification for every matched keyword
+• Recruiter can sort by 'Project Experience keywords count' to prioritise hands-on candidates
+US-R04: Shortlist & Export
+Story
+As a recruiter, I want to shortlist candidates and export their contact details.Acceptance Criteria:
+• Recruiter can star/shortlist individual cards
+• Shortlisted candidates can be exported as CSV or viewed as a summary PDF
+• Export includes: name, email, phone (if provided), match %, fit tier, top skills matched
+
+
+4. Candidate Portal — Detailed Specification
+4.1  Landing Page
+The landing page is the first thing a candidate sees. It must immediately communicate the value proposition and make uploading effortless.
+Key UI Sections:
+• Hero: headline 'Get brutal honesty about your resume before the recruiter does', subheadline, single CTA button
+• How It Works: 3-step visual — Upload ? AI Analyses ? Get Your Score
+• Sample Flashcard Preview: an animated mock-up of a green/orange/red card to set expectations
+• Testimonials or counter (e.g., '12,400 resumes analysed')
+• FAQ accordion
+4.2  Upload Flow
+Step 1 — File Selection
+Drag-and-drop zone + 'Browse Files' button. Accepted formats shown clearly: PDF, DOCX. Max file size displayed. Real-time file type and size validation on selection.
+Step 2 — Candidate Details
+Form fields required: Full Name, Email Address, Target Job Role (dropdown + free text), Years of Experience (range selector). Optional: LinkedIn URL, Phone Number. GDPR/privacy notice checkbox.
+Step 3 — Job Description Input
+Candidate pastes the job description text of the role they are applying for. This is the primary input for the Opal agent's analysis. Alternatively, candidate can select from a curated list of 'active job postings' if the platform maintains a JD library. Minimum 100 characters required.
+Step 4 — Processing Screen
+Animated progress indicator with status messages: 'Uploading resume to secure storage...', 'Extracting keywords from job description...', 'Running AI analysis against market data...', 'Generating your personalised report...' Estimated wait: 15–45 seconds.
+Step 5 — Results Page
+This is the core deliverable screen. All elements described in Section 4.3.
+4.3  Results Page Components
+4.3.1  Score Flashcard (Hero Card)
+Large, centered card with colour fill (green/orange/red). Shows:
+• Percentage score in 72pt font
+• Tier label: 'High Shortlist Probability' / 'Moderate Shortlist Probability' / 'Low Shortlist Probability'
+• One-line verdict (e.g., 'Your resume is strong for this role but missing critical cloud infrastructure keywords')
+• Confidence band shown in smaller text below score
+4.3.2  Keyword Match Analysis
+Two columns side by side:
+• LEFT — Keywords Found: green checkmark chips for each JD keyword present in the resume, with context tag (Project / Work / Skill)
+• RIGHT — Keywords Missing: red X chips for each JD keyword absent from the resume, sorted by importance weight
+4.3.3  Strengths Panel
+Green-bordered card listing 3–7 specific strengths. Each item is one sentence. Example: 'You have hands-on project experience with React 18 and Next.js — this is a direct match for the frontend stack listed in the JD.'
+4.3.4  Weaknesses / Gaps Panel
+Red-bordered card listing 3–7 specific gaps. Each item is actionable. Example: 'No mention of TypeScript — listed as required in 91% of similar frontend JDs. Add TypeScript to relevant projects.'
+4.3.5  Market Signal Bar
+Horizontal bar chart showing the top 10 skills from the JD and their frequency in similar JDs pulled from market data via Opal web search. Gives context like: 'AWS appears in 84% of cloud engineer JDs this month.'
+4.3.6  Improvement Suggestions
+Ordered list of top 5 actionable changes the candidate can make to their resume, prioritised by potential score impact. Each suggestion has an estimated score improvement (e.g., '+8%').
+4.3.7  Sharing & Re-Upload
+Buttons at the bottom: 'Download Report as PDF', 'Share Score (link)', 'Upload Improved Resume'. Share link leads to a read-only public view of the flashcard only (no detailed breakdown).
+
+
+5. Recruiter Dashboard — Detailed Specification
+5.1  Authentication & Access Control
+Recruiters access the platform at /recruiter. Access is by invitation only — a super-admin creates recruiter accounts. Login via email + password or SSO (Google Workspace). All recruiter sessions are logged. Recruiter accounts have role flags: viewer (read-only results), standard (can search + shortlist), admin (can manage other recruiter accounts).
+5.2  Dashboard Home
+After login, the recruiter sees:
+• Quick Stats row: Total Resumes in Drive, Searches Run Today, Active Shortlists, Candidates Added in Last 7 Days
+• Recent Searches: last 5 searches with quick re-run button
+• Notification banner if new resumes have been added since last visit
+• Navigation sidebar: Search, Shortlists, Search History, Settings
+5.3  Search Interface
+5.3.1  Filter Panel
+The filter panel is the primary recruiter tool. Fields:
+• Required Keywords (tag input): e.g., Python, AWS, Docker — comma-separated or enter-to-add chips. Minimum 1 required.
+• Bonus Keywords (tag input): optional, nice-to-have skills that add to score but don't filter out candidates
+• Experience Range: slider from 0–20 years, select min and max
+• Education Filter (optional): dropdown — Any, Bachelor's+, Master's+, PhD
+• Location Filter (optional): free text, supports city / country / 'Remote'
+• Date Uploaded Filter (optional): resumes uploaded in last N days
+• Run Search button (primary CTA) — triggers Opal agent
+5.3.2  Results Area
+Results are displayed as a responsive grid of flashcards, default sorted by match percentage descending.
+Sort options: Match % (default), Date Uploaded, Experience Level, Alphabetical.
+Filter by tier: All / Best Fit / Good Fit / Mid Fit.
+Pagination: 20 cards per page, with infinite scroll as an option.
+5.3.3  Candidate Flashcard Anatomy
+Each flashcard in the recruiter results contains:
+• Avatar/initials badge (auto-generated from name)
+• Candidate name + masked email (full email revealed on 'View Details')
+• Match percentage in large bold text with tier badge colour
+• Fit tier label: Best Fit / Good Fit / Mid Fit
+• Top 3 matched keywords listed with context tags (e.g., AWS — Project, Python — Work Experience, Docker — Listed Only)
+• Snippet: one AI-generated sentence about why this candidate matches (e.g., 'Built 3 production microservices on AWS ECS; 4 years Python backend experience.')
+• 'View Full Profile' button — opens side drawer or modal with full resume text and complete keyword analysis
+• Star icon to add to shortlist
+• 'Flag' icon to mark as unsuitable (removes from active results)
+5.3.4  Full Profile Drawer
+When 'View Full Profile' is clicked, a right-side drawer opens showing:
+• Full parsed resume text (formatted, not raw PDF)
+• Complete keyword match table: all required and bonus keywords with classification and evidence snippet
+• Timeline of experience (extracted from resume)
+• Download original resume link (from Google Drive)
+• Add note field (recruiter private note — stored in DB)
+• 'Move to Shortlist' and 'Reject' action buttons
+5.4  Shortlist Management
+The Shortlists page allows recruiters to manage candidates they have starred. Features:
+• Multiple named shortlists per recruiter (e.g., 'Frontend Q3 2026', 'DevOps Urgent')
+• Drag-to-rank within a shortlist
+• Batch email action: 'Send outreach template to selected' (email template managed in Settings)
+• Export shortlist as CSV or PDF summary report
+• Share shortlist link with hiring manager (read-only, time-limited token)
+
+
+6. Technical Stack & Architecture
+6.1  Technology Decisions
+LayerTechnologyRationaleFrontendReact 19 + Vite + Tailwind CSSFast HMR, component isolation, utility-first stylingRoutingReact Router v7Separate /candidate and /recruiter route treesState MgmtZustand + React QueryLightweight global state, server-state cachingBackendPython 3.12 + FastAPIAsync, type-safe, OpenAPI auto-docsDatabasePostgreSQL 16Relational integrity, JSONB for flexible AI outputsORMSQLAlchemy 2 + AlembicMigration management, async sessionsFile StorageGoogle Drive API v3Resume storage, Drive as source of truthAI AgentGoogle OpalAgentic workflow for resume analysis and searchAuthJWT + OAuth2 (Google)Stateless tokens, social loginQueueCelery + RedisAsync AI job processing, retry logicHostingDocker + Cloud Run or RenderContainerised, scalableMonitoringSentry + LoguruError tracking, structured logs6.2  API Endpoints
+Candidate Endpoints
+MethodEndpointDescriptionPOST/api/v1/candidate/uploadUpload resume file + metadata; triggers Drive upload and Opal analysis jobGET/api/v1/candidate/status/{job_id}Poll analysis job status (queued / processing / complete / failed)GET/api/v1/candidate/result/{job_id}Retrieve full analysis result including score, keywords, feedbackPOST/api/v1/candidate/reuploadSubmit new resume version linked to existing candidate profileGET/api/v1/candidate/history/{email}Get all past submissions for a candidate
+Recruiter Endpoints
+MethodEndpointDescriptionPOST/api/v1/recruiter/searchSubmit keyword filter query; returns search_id and triggers Opal scanGET/api/v1/recruiter/search/{search_id}Poll search job statusGET/api/v1/recruiter/results/{search_id}Get paginated candidate flashcard resultsGET/api/v1/recruiter/candidate/{candidate_id}Get full profile for one candidatePOST/api/v1/recruiter/shortlistAdd candidate to a named shortlistGET/api/v1/recruiter/shortlist/{list_id}Get all candidates in a shortlistPOST/api/v1/recruiter/shortlist/{list_id}/exportExport shortlist as CSV or PDFPOST/api/v1/auth/recruiter/loginRecruiter login; returns JWT
+6.3  Database Schema (Key Tables)
+candidates — id, email, name, phone, linkedin_url, target_role, years_experience, created_at
+resume_submissions — id, candidate_id, drive_file_id, drive_url, file_name, file_type, uploaded_at, job_description_text, analysis_status, analysis_job_id
+analysis_results — id, submission_id, score_percentage, tier (green/orange/red), keywords_matched JSONB, keywords_missing JSONB, strengths JSONB, weaknesses JSONB, market_signals JSONB, raw_opal_response JSONB, created_at
+recruiter_searches — id, recruiter_id, required_keywords JSONB, bonus_keywords JSONB, experience_min, experience_max, education_filter, location_filter, status, created_at
+search_results — id, search_id, candidate_id, submission_id, match_percentage, fit_tier, keyword_context JSONB, ai_snippet, rank_position
+shortlists — id, recruiter_id, name, created_at
+shortlist_candidates — id, shortlist_id, candidate_id, recruiter_note, rank, added_at
+recruiters — id, email, name, role (viewer/standard/admin), created_at, last_login
+6.4  Google Drive Integration
+Google Drive serves as the primary file store. Key design decisions:
+• All resumes are uploaded to a single designated shared folder (DRIVE_FOLDER_ID in .env)
+• File naming convention: {timestamp}_{candidate_id}_{original_filename}
+• Metadata is stored as Drive file properties: candidate_id, submission_id, email hash
+• Opal agent accesses Drive files by ID — no re-downloading to server for AI processing
+• Drive folder is shared with the service account used by both backend and Opal
+• Recruiter UI deep-links to Drive file for original resume download (authenticated URL)
+
+
+7. Non-Functional Requirements
+7.1  Performance
+• Candidate upload + Drive storage: < 5 seconds
+• Opal analysis job (candidate): < 45 seconds end-to-end
+• Recruiter search across 500 resumes: < 30 seconds
+• Page load time (initial): < 2 seconds on 4G connection
+• API response time (non-AI endpoints): < 300ms p95
+7.2  Security
+• All data in transit encrypted via TLS 1.3
+• Candidate emails stored hashed in public-facing references
+• Recruiter dashboard behind JWT auth with 8-hour token expiry
+• Google Drive API credentials stored as secrets, never in source code
+• Rate limiting: 10 resume uploads per IP per hour, 50 searches per recruiter per day
+• Input sanitisation on all user-supplied fields
+• File virus scan on upload (ClamAV or Google Drive built-in scan)
+7.3  Accessibility
+• WCAG 2.1 AA compliance for candidate portal
+• Keyboard navigable results grid in recruiter dashboard
+• Screen reader labels on all icon-only buttons
+• Colour is never the sole indicator of information (tier labels always include text)
+7.4  Data Retention & Privacy
+• Candidates can request deletion of their data and resume file (GDPR Article 17 compliance)
+• Resumes older than 18 months with no recruiter match activity are flagged for archival
+• Recruiter search queries are logged but candidate data in queries is anonymised after 90 days
+8. UI/UX Design System
+8.1  Candidate Portal — Visual Language
+Theme: Light, warm, approachable. Primary colour: Blue (#2563EB). Accent: Teal (#0D9488). Background: White/Light Grey.
+Typography: Inter or Plus Jakarta Sans. Body 16px, Headings 24–48px. Score in 72px bold.
+Flashcard colours:
+• Green: Background #D1FAE5, Border #059669, Text #065F46
+• Orange: Background #FEF3C7, Border #D97706, Text #92400E
+• Red: Background #FEE2E2, Border #DC2626, Text #991B1B
+Micro-interactions: score number counts up from 0 on reveal, keywords fade in sequentially, card drops in with spring animation.
+8.2  Recruiter Dashboard — Visual Language
+Theme: Dark sidebar + light content area, professional and data-dense. Primary: Indigo (#4F46E5). Sidebar background: #1E1B4B. Content area: #F8FAFC.
+Typography: Inter. Data-heavy sections use tabular numbers.
+Flashcard design: white cards with coloured left border indicating tier (green/blue/amber). Match percentage in 28px bold.
+Status indicators: pulsing dot for 'Search in progress', checkmark for 'Complete', spinner for 'Fetching from Drive'.
+9. Development Milestones
+PhaseNameDeliverablesTarget1FoundationProject setup, DB schema, Auth, Google Drive integration, basic upload APIWeek 1–22Candidate PortalUpload flow, Opal integration, results page, flashcard UIWeek 3–53Recruiter DashboardAuth, search interface, Opal multi-resume scan, flashcard resultsWeek 6–84Polish & QAShortlist management, export, mobile responsiveness, performance, security auditWeek 9–105Beta LaunchClosed beta with 10 recruiters and 500 candidate uploads, monitoringWeek 11–12
+10. Open Questions & Assumptions
+Assumptions made in this PRD:
+• Google Opal supports batch file analysis via Drive file IDs — confirm with Opal API documentation
+• Candidate-supplied job descriptions are the primary analysis input (not a proprietary JD database)
+• Market signal data is retrieved by Opal via web search, not a separately maintained database
+• Recruiter accounts are managed by an internal admin, not self-served
+• File type support limited to PDF and DOCX; no image-only scans or handwritten resumes
+Open Questions:
+• Should candidates be able to compare their score against anonymised aggregate scores for a given role?
+• What is the cold-start strategy when Drive folder has < 50 resumes (recruiter search is meaningless)?
+• Should the platform maintain its own curated JD library, or rely solely on candidate-submitted JDs?
+• Is there a paid tier planned — e.g., unlimited re-analyses for candidates or priority processing?
+ResumeAI — Product Requirements DocumentWebsite PRD v1.0  |  Confidential
+
+Page 2 of 14
+

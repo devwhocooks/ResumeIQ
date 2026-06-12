@@ -1,10 +1,9 @@
 version: '3.8'
 
 services:
-
   postgres:
     image: postgres:16
-    container_name: resumeiq_postgres
+    container_name: resumeai_postgres
     restart: always
     environment:
       POSTGRES_DB: resumeiq
@@ -14,25 +13,44 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resumeiq_user -d resumeiq"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  n8n:
-    image: n8nio/n8n
-    container_name: resumeiq_n8n
+  redis:
+    image: redis:7-alpine
+    container_name: resumeai_redis
     restart: always
     ports:
-      - "5678:5678"
-    environment:
-      - DB_TYPE=postgresdb
-      - DB_POSTGRESDB_HOST=postgres
-      - DB_POSTGRESDB_PORT=5432
-      - DB_POSTGRESDB_DATABASE=resumeiq
-      - DB_POSTGRESDB_USER=resumeiq_user
-      - DB_POSTGRESDB_PASSWORD=resumeiq_pass
-    depends_on:
-      - postgres
+      - "6379:6379"
     volumes:
-      - n8n_data:/home/node/.n8n
+      - redis_data:/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: resumeai_backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=resumeiq
+      - DB_USER=resumeiq_user
+      - DB_PASSWORD=resumeiq_pass
+      - JWT_SECRET=resumeai-jwt-secret-change-in-prod
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
 
 volumes:
   postgres_data:
-  n8n_data:
+  redis_data:

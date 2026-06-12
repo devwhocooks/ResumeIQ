@@ -1,116 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>ResumeIQ — Recruiter Dashboard</title>
-  <link rel="stylesheet" href="style.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ResumeAI — AI-Powered Resume Intelligence Platform. Get brutal honesty about your resume before the recruiter does.">
+  <meta name="keywords" content="resume, AI, job search, recruiter, resume analysis, career">
+  <title>ResumeAI — AI-Powered Resume Intelligence</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles/variables.css">
+  <link rel="stylesheet" href="styles/animations.css">
+  <link rel="stylesheet" href="styles/candidate.css">
+  <link rel="stylesheet" href="styles/recruiter.css">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect x='12' y='6' width='40' height='52' rx='4' fill='%232563eb' opacity='0.9'/%3E%3Crect x='12' y='6' width='40' height='52' rx='4' stroke='%231d4ed8' stroke-width='2'/%3E%3Crect x='20' y='18' width='24' height='3' rx='1.5' fill='%2393c5fd'/%3E%3Crect x='20' y='26' width='18' height='3' rx='1.5' fill='%2393c5fd' opacity='0.7'/%3E%3Crect x='20' y='34' width='22' height='3' rx='1.5' fill='%2393c5fd' opacity='0.5'/%3E%3Crect x='20' y='42' width='14' height='3' rx='1.5' fill='%2393c5fd' opacity='0.3'/%3E%3Ccircle cx='48' cy='14' r='10' fill='%23f59e0b'/%3E%3Cpath d='M48 8 L49.5 12.5 L54 13 L50.5 16 L51.5 20.5 L48 18 L44.5 20.5 L45.5 16 L42 13 L46.5 12.5Z' fill='white'/%3E%3Ccircle cx='44' cy='50' r='6' fill='%2310b981'/%3E%3Cpath d='M41 50 L43 52.5 L47 47.5' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 </head>
 <body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div id="app"></div>
 
-  <!-- CANVAS BACKGROUND -->
-  <canvas id="bg-canvas"></canvas>
-
-  <!-- HEADER -->
-  <header class="header">
-    <div class="header-left">
-      <div class="logo">
-        <span class="logo-text">Resume<span class="logo-accent">IQ</span></span>
-        <div class="logo-badge">AI Powered</div>
-      </div>
-      <p class="header-sub">Intelligent Recruitment Dashboard</p>
-    </div>
-    <div class="header-right">
-      <div class="stat-pill">
-        <span class="stat-dot"></span>
-        <span id="total-count">0 Candidates</span>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-dot green"></span>
-        <span>Pipeline Active</span>
-      </div>
-    </div>
-  </header>
-
-  <!-- FILTERS -->
-  <section class="filters-section">
-    <div class="filters-card">
-      <div class="filters-title">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-        Filter Candidates
-      </div>
-      <div class="filters-grid">
-        <div class="filter-group">
-          <label>Skills</label>
-          <input type="text" id="filter-skills" placeholder="Python, AWS, React..." />
-        </div>
-        <div class="filter-group">
-          <label>Keyword</label>
-          <input type="text" id="filter-keyword" placeholder="SAP, DevOps, ML..." />
-        </div>
-        <div class="filter-group">
-          <label>Min Experience</label>
-          <input type="number" id="filter-min-exp" placeholder="0 years" min="0" />
-        </div>
-        <div class="filter-group">
-          <label>Max Experience</label>
-          <input type="number" id="filter-max-exp" placeholder="10 years" min="0" />
-        </div>
-        <div class="filter-actions">
-          <button class="btn-primary" onclick="fetchCandidates()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            Search
-          </button>
-          <button class="btn-secondary" onclick="resetFilters()">Reset</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STATS ROW -->
-  <section class="stats-row">
-    <div class="stat-card">
-      <div class="stat-value" id="stat-total">0</div>
-      <div class="stat-label">Total Candidates</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value green" id="stat-strong">0</div>
-      <div class="stat-label">Strong Fit</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value blue" id="stat-good">0</div>
-      <div class="stat-label">Good Fit</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value orange" id="stat-partial">0</div>
-      <div class="stat-label">Partial Fit</div>
-    </div>
-  </section>
-
-  <!-- CANDIDATES GRID -->
-  <main class="main-content">
-    <div id="loading" class="loading-state" style="display:none;">
-      <div class="spinner"></div>
-      <p>Analyzing candidates...</p>
-    </div>
-    <div id="empty-state" class="empty-state" style="display:none;">
-      <div class="empty-icon">🔍</div>
-      <p>No candidates found</p>
-      <span>Try adjusting your filters</span>
-    </div>
-    <div id="candidates-grid" class="candidates-grid"></div>
-  </main>
-
-  <!-- MODAL -->
-  <div id="modal" class="modal" style="display:none;">
-    <div class="modal-overlay" onclick="closeModal()"></div>
-    <div class="modal-content">
-      <button class="modal-close" onclick="closeModal()">✕</button>
-      <div id="modal-body"></div>
-    </div>
-  </div>
-
-  <script src="app.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/candidate.js"></script>
+  <script src="js/recruiter.js"></script>
+  <script src="js/router.js"></script>
 </body>
 </html>

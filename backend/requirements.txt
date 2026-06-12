@@ -1,7 +1,10 @@
 fastapi
-uvicorn
+uvicorn[standard]
 python-multipart
 requests
 pypdf
 python-dotenv
 psycopg2-binary
+PyJWT
+bcrypt
+pydantic[email]
